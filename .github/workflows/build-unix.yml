@@ -50,14 +50,15 @@ jobs:
           ls -lh ../dist
           # 命名规则（electron-builder arch 宏）：
           #   AppImage x64 → x86_64 / deb x64 → amd64 / tar.gz 保持 x64；arm64 各目标统一 arm64
+          # 注意 $f 是字面量，test -f 不做 glob 展开，必须用 compgen -G 做存在性判断
           for f in \
-            BiliListen-*-linux-x86_64.AppImage \
-            BiliListen-*-linux-arm64.AppImage \
-            BiliListen-*-linux-amd64.deb \
-            BiliListen-*-linux-arm64.deb \
-            BiliListen-*-linux-x64.tar.gz \
-            BiliListen-*-linux-arm64.tar.gz; do
-            test -f "../dist/$f" || { echo "缺少产物: $f"; exit 1; }
+            'BiliListen-*-linux-x86_64.AppImage' \
+            'BiliListen-*-linux-arm64.AppImage' \
+            'BiliListen-*-linux-amd64.deb' \
+            'BiliListen-*-linux-arm64.deb' \
+            'BiliListen-*-linux-x64.tar.gz' \
+            'BiliListen-*-linux-arm64.tar.gz'; do
+            compgen -G "../dist/$f" >/dev/null || { echo "缺少产物: $f"; exit 1; }
           done
           echo "全部 6 个 Linux 产物齐备"
 
@@ -105,11 +106,11 @@ jobs:
           set -e
           ls -lh ../dist
           for f in \
-            BiliListen-*-mac-x64.dmg \
-            BiliListen-*-mac-arm64.dmg \
-            BiliListen-*-mac-x64.zip \
-            BiliListen-*-mac-arm64.zip; do
-            test -f "../dist/$f" || { echo "缺少产物: $f"; exit 1; }
+            'BiliListen-*-mac-x64.dmg' \
+            'BiliListen-*-mac-arm64.dmg' \
+            'BiliListen-*-mac-x64.zip' \
+            'BiliListen-*-mac-arm64.zip'; do
+            compgen -G "../dist/$f" >/dev/null || { echo "缺少产物: $f"; exit 1; }
           done
           echo "全部 4 个 macOS 产物齐备"
 
