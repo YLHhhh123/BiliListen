@@ -4,7 +4,7 @@
   "version": "1.1.2",
   "description": "BiliListen · 哔哩哔哩听视频桌面版",
   "main": "electron/main.js",
-  "author": "耄耋",
+  "author": "耄耋 <dev@bililisten.example>",
   "license": "MIT",
   "private": true,
   "scripts": {
@@ -12,7 +12,9 @@
     "dev": "node scripts/launch.js --dev",
     "icon": "node scripts/make-icon.js",
     "pack": "electron-builder --dir --win",
-    "dist": "node scripts/build.js"
+    "dist": "node scripts/build.js",
+    "dist:linux": "electron-builder --linux --x64 --arm64",
+    "dist:mac": "electron-builder --mac --x64 --arm64"
   },
   "devDependencies": {
     "electron": "27.3.11",
@@ -35,6 +37,8 @@
       "zh-CN",
       "en-US"
     ],
+    "icon": "build/icon-1024.png",
+    "afterPack": "scripts/after-pack.js",
     "files": [
       "electron/**/*",
       "src/**/*",
@@ -72,6 +76,66 @@
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",
       "uninstallDisplayName": "BiliListen ${version}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "tar.gz"
+      ],
+      "icon": "build/icon-1024.png",
+      "category": "AudioVideo;Audio;Music;Player;",
+      "artifactName": "BiliListen-${version}-${os}-${arch}.${ext}",
+      "desktop": {
+        "Name": "BiliListen",
+        "Comment": "哔哩哔哩听视频桌面版",
+        "GenericName": "Music Player",
+        "StartupWMClass": "BiliListen",
+        "Categories": "AudioVideo;Audio;Music;Player;"
+      }
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon-1024.png",
+      "category": "public.app-category.music",
+      "artifactName": "BiliListen-${version}-${os}-${arch}.${ext}",
+      "identity": null
+    },
+    "dmg": {
+      "title": "BiliListen ${version}",
+      "iconSize": 96,
+      "window": {
+        "width": 560,
+        "height": 340
+      },
+      "contents": [
+        {
+          "x": 160,
+          "y": 236,
+          "type": "file"
+        },
+        {
+          "x": 400,
+          "y": 236,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     }
   }
 }

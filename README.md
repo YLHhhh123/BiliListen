@@ -1,6 +1,6 @@
 # BiliListen · 哔哩哔哩「听视频」桌面版
 
-把 B 站手机客户端的「听视频」功能搬到 Windows 桌面上：**只拉音频流，不拉视频流**，省流量、省电、能后台挂着当音乐播放器用。
+把 B 站手机客户端的「听视频」功能搬到桌面上（Windows / Linux / macOS）：**只拉音频流，不拉视频流**，省流量、省电、能后台挂着当音乐播放器用。
 
 ```
 bili-listen/
@@ -71,6 +71,31 @@ node scripts\build.js
 1. 选安装位置（默认 `%LOCALAPPDATA%\Programs\BiliListen`，**当前用户安装，不要管理员权限**，不弹 UAC）
 2. 装完自动在**桌面**和**开始菜单**创建 `BiliListen` 快捷方式，并直接启动
 3. 控制面板「应用和功能」里能正常卸载（卸载**不会删**你的数据）
+
+## Linux / macOS 安装包
+
+Linux 和 macOS 安装包由 [.github/workflows/build-unix.yml](.github/workflows/build-unix.yml) 在 GitHub Actions 上构建，产物自动附加到 Release。到 [Releases](https://github.com/YLHhhh123/BiliListen/releases) 下载对应平台的文件：
+
+| 平台 | 文件 | 说明 |
+|---|---|---|
+| Linux x64 | `BiliListen-*-linux-x86_64.AppImage` | 通用免安装，`chmod +x` 后直接运行（需 FUSE；Ubuntu 24.04+ 用 `sudo apt install libfuse2`） |
+| Linux x64 | `BiliListen-*-linux-amd64.deb` | Debian/Ubuntu 安装包 |
+| Linux x64 | `BiliListen-*-linux-x64.tar.gz` | 解压即用的目录版（任何发行版） |
+| Linux arm64 | 同上三种 `-arm64` / `aarch64` 变体 | 树莓派 / ARM 笔记本 |
+| macOS Intel | `BiliListen-*-mac-x64.dmg` / `.zip` | dmg 双击安装，zip 解压即用 |
+| macOS Apple Silicon | `BiliListen-*-mac-arm64.dmg` / `.zip` | M1/M2/M3/M4 |
+
+**macOS 首次打开**：包做了 **ad-hoc 签名**（没有开发者证书，arm64 上未签名二进制系统直接拒绝执行）。从浏览器下载的 dmg/zip 会带 quarantine 属性，首次打开被 Gatekeeper 拦时，任选其一：
+
+```bash
+# 方法一：右键 App → 打开 → 再点「打开」（只放行这一次）
+# 方法二：解除 quarantine 后正常双击
+xattr -dr com.apple.quarantine /Applications/BiliListen.app
+```
+
+> 没有开发者 ID 证书就无法过 Apple 公证 —— 这是自签名/无签名分发的固有边界，与 Windows 侧 SmartScreen 提示同源。
+
+**Linux 数据目录**：`~/.config/BiliListen/`；**macOS**：`~/Library/Application Support/BiliListen/`。Linux 无钥匙串（gnome-keyring/kwallet）时 Electron `safeStorage` 会降级，登录 Cookie 此时按 v1.1.1 的兜底策略存明文（等同旧版行为），有钥匙串则自动加密。
 
 ## 代码签名（自签名，凭证可复用）
 
@@ -228,10 +253,20 @@ cd app
 node scripts\build.js            # 安装包 + 目录版（约 90 秒）
 node scripts\build.js --dir      # 只出目录版，快，验收用
 node scripts\make-icon.js        # 改图标后重出 build\icon.ico（SVG → 10 档尺寸）
+node scripts\make-icon-large.js  # 改图标后重出 build\icon-1024.png（Linux/macOS 用）
 node scripts\make-cert.js        # 一次性：生成自签名代码签名证书（见「代码签名」一节）
 ```
 
 构建用 electron-builder：应用代码打成 `app.asar`（1.7 MB），Electron 运行时保留 `zh-CN`/`en-US` 两套语言包。
+
+**跨平台构建**（Linux/macOS 在对应系统上跑，或在 GitHub Actions 上跑 `build-unix.yml`）：
+
+```bash
+npm run dist:linux   # AppImage + deb + tar.gz，x64 + arm64
+npm run dist:mac     # dmg + zip，x64 + arm64（仅 macOS 可跑；arm64 需 after-pack.js 的 ad-hoc 签名）
+```
+
+> 本机 Windows 上 `npx electron-builder --linux tar.gz` 可以验证配置链路，但 AppImage 的 `mksquashfs` 是 Linux ELF 二进制、deb 需要 fpm，都得在 Linux 上出 —— 所以 Linux/macOS 产物一律走 CI。
 
 产物已实测（`verify-packaged.js` 9/9）：20 张卡片、点播出声、图片代理、6 档倍速、全屏播放页、设置页完整。
 

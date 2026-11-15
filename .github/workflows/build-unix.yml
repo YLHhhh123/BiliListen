@@ -1,0 +1,126 @@
+name: Build Linux & macOS
+
+# 打 Linux（AppImage/deb/tar.gz，x64+arm64）与 macOS（dmg/zip，x64+arm64）安装包，
+# 产物直接上传到指定 GitHub Release。Windows 安装包在本机构建（有自签名证书），
+# 不走 CI —— CI 上没有 PFX，出的未签名 exe 会和已签名的 Release 附件冲突。
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: '要附加产物的 Release tag'
+        required: true
+        default: 'v1.1.2'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: Linux x64+arm64 (AppImage/deb/tar.gz)
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Build Linux packages
+        working-directory: app
+        run: npx electron-builder --linux AppImage deb tar.gz --x64 --arm64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Verify artifacts exist
+        working-directory: app
+        run: |
+          set -e
+          ls -lh ../dist
+          # 命名规则（electron-builder arch 宏）：
+          #   AppImage x64 → x86_64 / deb x64 → amd64 / tar.gz 保持 x64；arm64 各目标统一 arm64
+          for f in \
+            BiliListen-*-linux-x86_64.AppImage \
+            BiliListen-*-linux-arm64.AppImage \
+            BiliListen-*-linux-amd64.deb \
+            BiliListen-*-linux-arm64.deb \
+            BiliListen-*-linux-x64.tar.gz \
+            BiliListen-*-linux-arm64.tar.gz; do
+            test -f "../dist/$f" || { echo "缺少产物: $f"; exit 1; }
+          done
+          echo "全部 6 个 Linux 产物齐备"
+
+      - name: Upload to Release
+        run: |
+          set -e
+          gh release upload "$RELEASE_TAG" \
+            dist/BiliListen-*-linux-x86_64.AppImage \
+            dist/BiliListen-*-linux-arm64.AppImage \
+            dist/BiliListen-*-linux-amd64.deb \
+            dist/BiliListen-*-linux-arm64.deb \
+            dist/BiliListen-*-linux-x64.tar.gz \
+            dist/BiliListen-*-linux-arm64.tar.gz \
+            --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  macos:
+    name: macOS x64+arm64 (dmg/zip)
+    runs-on: macos-latest
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Build macOS packages
+        working-directory: app
+        run: npx electron-builder --mac dmg zip --x64 --arm64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Verify artifacts exist
+        working-directory: app
+        run: |
+          set -e
+          ls -lh ../dist
+          for f in \
+            BiliListen-*-mac-x64.dmg \
+            BiliListen-*-mac-arm64.dmg \
+            BiliListen-*-mac-x64.zip \
+            BiliListen-*-mac-arm64.zip; do
+            test -f "../dist/$f" || { echo "缺少产物: $f"; exit 1; }
+          done
+          echo "全部 4 个 macOS 产物齐备"
+
+      - name: Upload to Release
+        run: |
+          set -e
+          gh release upload "$RELEASE_TAG" \
+            dist/BiliListen-*-mac-x64.dmg \
+            dist/BiliListen-*-mac-arm64.dmg \
+            dist/BiliListen-*-mac-x64.zip \
+            dist/BiliListen-*-mac-arm64.zip \
+            --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

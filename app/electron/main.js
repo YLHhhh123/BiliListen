@@ -159,6 +159,27 @@ let cryptoKeyReady = osCryptKeyPersisted();
 /** 后台等密钥落盘；就绪后若配置仍是明文 cookie，立刻补做密封 */
 function ensureCryptoKey() {
   if (cryptoKeyReady) return;
+  if (process.platform !== 'win32') {
+    // Linux/macOS 走系统钥匙串（gnome-keyring / kwallet / Keychain），密钥
+    // 不经 Local State 的 os_crypt.encrypted_key 落盘，osCryptKeyPersisted()
+    // 恒为 false。这里以 safeStorage 可用性为准：可用即视为就绪并补做密封；
+    // 不可用则永久明文兜底（codec 为 null，等同旧版行为）。
+    let available = false;
+    try {
+      available = safeStorage.isEncryptionAvailable();
+    } catch {}
+    cryptoKeyReady = true;
+    if (available) {
+      if (config && typeof config.cookie === 'string' && config.cookie.trim()) {
+        saveConfig({});
+        flushConfig();
+        console.log('[secure] safeStorage 可用（非 Windows），cookie 已补做密封');
+      }
+    } else {
+      console.warn('[secure] 当前平台 safeStorage 不可用，Cookie 保持明文存储');
+    }
+    return;
+  }
   // 触发 os_crypt 生成主密钥并排队写盘（无副作用，探针串不落盘）
   try {
     if (safeStorage.isEncryptionAvailable()) safeStorage.encryptString('__bili_key_probe__');
