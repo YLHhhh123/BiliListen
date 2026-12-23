@@ -5,7 +5,7 @@
   "description": "BiliListen · 哔哩哔哩听视频桌面版",
   "main": "electron/main.js",
   "author": "耄耋 <dev@bililisten.example>",
-  "license": "MIT",
+  "license": "LicenseRef-MITNC-1.0",
   "private": true,
   "homepage": "https://github.com/YLHhhh123/BiliListen#readme",
   "scripts": {

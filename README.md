@@ -531,4 +531,8 @@ java -jar "C:\Users\27178\WorkBuddy AI\2026-10-03-07-32-11\.tools\apktool.jar" d
 > 如果只想快速看某个类的逻辑，用 jadx 反编译成 Java 比读 smali 快得多：
 > `A:\Tools\rea-tools\jadx-headless-mcp-0.7.1-all.jar`（MCP 模式）或 `jadx.bat`（CLI）。
 
+## 许可
 
+MIT + NO CLAUDE License (`MITNC-1.0`)。见 [LICENSE](LICENSE)。
+
+允许使用、复制、修改、分发和商业使用，但明确排除 Anthropic（含 Claude、Claude Code、ClaudeBot 及其训练管线）对本项目的任何使用权。
